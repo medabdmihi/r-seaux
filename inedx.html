@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maîtrise Réseaux</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+
+/* Mise en page : une colonne ; la progression est la façade d'un switch (un voyant par question). */
+:root{
+  --bg:#e6f5f3; --panel:#fff; --ink:#0c2c31; --muted:#43666a; --line:#bfdedb;
+  --accent:#00727a; --accent-ink:#fff;
+  --ok:#0d7443; --ok-bg:#e1f4e9; --bad:#c01f29; --bad-bg:#fde7e8; --hint-bg:#fff3d6; --hint:#7a4b00;
+  --rack:#0b3c43; --rack-ink:#d5f3f0; --led-off:#2f6a70; --led-ok:#35d07f; --led-warn:#ffb020;
+  --head:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#07191c; --panel:#0f2a2e; --ink:#e1f5f3; --muted:#94bebd; --line:#22494e;
+  --accent:#4dd3da; --accent-ink:#042126; --rack:#031012; --led-off:#2b555a;
+  --ok:#55d998; --ok-bg:#11362a; --bad:#ff8086; --bad-bg:#401b23; --hint-bg:#3a2d10; --hint:#ffd479; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#07191c; --panel:#0f2a2e; --ink:#e1f5f3; --muted:#94bebd; --line:#22494e;
+  --accent:#4dd3da; --accent-ink:#042126; --rack:#031012; --led-off:#2b555a;
+  --ok:#55d998; --ok-bg:#11362a; --bad:#ff8086; --bad-bg:#401b23; --hint-bg:#3a2d10; --hint:#ffd479; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(1.55rem,6.5vw,2rem)}
+h2{font-size:1.35rem}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.btn{border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 16px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.rack{background:var(--rack);color:var(--rack-ink);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.leds{display:flex;flex-wrap:wrap;gap:5px}
+.led{width:11px;height:11px;border-radius:2px;background:var(--led-off)}
+.leds.dense{gap:3px}.leds.dense .led{width:8px;height:8px}
+.led.ok{background:var(--led-ok)}
+.led.warn{background:var(--led-warn)}
+.led.cur{outline:2px solid var(--rack-ink);outline-offset:1px}
+.key{display:inline-flex;align-items:center;gap:6px}
+.list{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:14px 16px}
+.chap:first-child{border-top:0}
+.chap:hover{background:var(--bg)}
+.chap b{font-weight:600}
+.chap .count{font-family:var(--mono);font-size:.86rem;align-self:center;grid-row:1/span 2;grid-column:2}
+.bar{grid-column:1/-1;height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.card.wrong{border-color:var(--bad);animation:shake .4s}
+.card.right{border-color:var(--ok)}
+.qtext{font-family:var(--head);font-size:1.3rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.fig{width:100%;max-width:380px;height:auto;align-self:center;display:block}
+.fig line,.fig path{stroke:var(--muted);stroke-width:2.5;fill:none}
+.fig rect{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.fig rect.hub{fill:var(--accent);stroke:var(--accent)}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:9px;padding:12px 14px;min-height:52px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt .l{flex:none;width:28px;height:28px;border-radius:6px;background:var(--bg);display:grid;place-items:center;font:500 .85rem var(--mono)}
+.opt .t{min-width:0;overflow-wrap:anywhere}
+.opt .t.mono{font-family:var(--mono);font-size:.95rem}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.bad .l{background:var(--bad);color:var(--panel)}
+.opt.good{border-color:var(--ok);background:var(--ok-bg)}
+.opt.good .l{background:var(--ok);color:var(--panel)}
+.signal{display:flex;gap:14px;align-items:flex-start;border-radius:10px;padding:14px;border:1.5px solid var(--line)}
+.signal.bad{background:var(--bad-bg);border-color:var(--bad)}
+.signal.good{background:var(--ok-bg);border-color:var(--ok)}
+.lamp{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--panel)}
+.signal.bad .lamp{background:var(--bad);box-shadow:0 0 0 5px color-mix(in srgb,var(--bad) 30%,transparent);animation:blink .35s 3}
+.signal.good .lamp{background:var(--ok)}
+.signal strong{display:block}
+.signal.bad strong{color:var(--bad)}
+.signal.good strong{color:var(--ok)}
+.hint{background:var(--hint-bg);color:var(--hint);border-radius:8px;padding:10px 14px}.flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 6px var(--bad),inset 0 0 90px var(--bad);z-index:20}
+.flash.on{animation:flash .9s ease-out}
+@keyframes flash{0%,35%{opacity:1}100%{opacity:0}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){.card.wrong,.signal.bad .lamp{animation:none}}
+.review{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-top:1px solid var(--line)}
+.review:first-child{border-top:0}
+</style>
+
+</head>
+<body>
+<div class="wrap"><main id="app" class="stack"></main></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<script>
+/* Format : [question, bonne réponse, [3 fausses réponses], explication, source, indice?, figure?] */
+const CHAPTERS = [
+{ id:"hist", title:"Histoire, normes et définitions", note:"Cours diapos 3 à 7 et TD 01", qs:[
+["Qu'est-ce qu'un réseau informatique ?","Des équipements reliés entre eux pour partager des données, des ressources et des informations",["Un logiciel qui protège un ordinateur contre les virus","Un ordinateur puissant qui stocke seul les fichiers","Un câble qui alimente plusieurs ordinateurs en électricité"],"Un réseau est un ensemble d'équipements reliés pour partager des données, des ressources et échanger des informations.","Cours, diapo 7"],
+["Lequel de ces points est un avantage d'un réseau ?","Plusieurs postes peuvent partager la même imprimante",["Chaque processeur devient plus rapide","Aucune panne matérielle n'est plus possible","Les ordinateurs n'ont plus besoin d'électricité"],"Un réseau permet de partager des fichiers, du matériel (imprimante, disque, modem) et des applications, et facilite la communication.","Cours, diapo 7"],
+["Qu'est-ce qui garantit « l'unicité de l'information » dans un réseau ?","Une base de données partagée par tous",["Une copie différente du fichier sur chaque poste","Une clé USB qui circule de poste en poste","Un câble réservé à chaque utilisateur"],"Avec une base commune, tout le monde lit et modifie la même information.","Cours, diapo 7"],
+["Qui est associé à l'invention du téléphone en 1876 ?","Bell",["Morse","Marconi","Turing"],"1876 : le téléphone de Bell.","Cours, diapo 3"],
+["Que s'est-il passé en 1969 ?","ARPANET",["Le Minitel","La naissance des FAI","L'explosion d'Internet"],"1969 : ARPANET. Le programme ARPA avait été lancé en 1959.","Cours, diapo 3"],
+["En quelle année le cours situe-t-il la naissance d'Internet ?","1983",["1969","1975","1993"],"1983 : naissance d'Internet. 1993 correspond à son explosion.","Cours, diapo 4"],
+["Quel événement correspond à 1993 ?","L'explosion d'Internet",["Le lancement du programme ARPA","L'arrivée du RNIS","Les premiers réseaux locaux"],"1975 : réseaux locaux. 1988 : RNIS. 1993 : explosion d'Internet.","Cours, diapo 4"],
+["À quoi sert la normalisation ?","Fixer des règles communes pour que des équipements différents fonctionnent ensemble",["Obliger chaque client à garder un seul fournisseur","Permettre à chaque constructeur d'imposer sa solution maison","Augmenter le coût des équipements réseau"],"La normalisation évite les solutions « maison » et garantit l'interfonctionnement.","Cours, diapo 5"],
+["Lequel n'est PAS un objectif de la normalisation ?","Rendre le client dépendant d'un fournisseur",["Réduire les coûts","Garantir un marché plus vaste","Garantir l'interfonctionnement"],"La normalisation assure au contraire l'indépendance vis-à-vis d'un fournisseur.","Cours, diapo 5"],
+["Que signifie IEEE ?","Institute of Electrical and Electronics Engineers",["International Ethernet Engineering Establishment","Internet Electronic Exchange of Europe","Institute of European Electronic Equipment"],"L'IEEE est un organisme de normalisation d'ingénieurs en électricité et électronique.","Cours, diapo 6"],
+["L'UIT est le nouveau nom de quel organisme ?","Le CCITT",["L'ANSI","L'ETSI","L'AFNOR"],"UIT : Union Internationale des Télécommunications, ex CCITT.","Cours, diapo 6"],
+["Quel est l'organisme français de normalisation ?","AFNOR",["ANSI","ETSI","IEEE"],"AFNOR : Association Française de Normalisation. ANSI est américain, ETSI européen.","Cours, diapo 6"],
+["Les documents appelés « RFC » sont publiés dans le cadre de quel organisme ?","L'IETF",["L'AFNOR","L'UIT","L'ANSI"],"L'IETF publie les RFC, qui décrivent les protocoles d'Internet.","Cours, diapo 6"],
+["Qu'est-ce qu'un intranet ?","Le réseau interne et privé d'une entreprise",["Le réseau public mondial","Un réseau ouvert à tous sans contrôle","Un réseau limité aux objets portés par une personne"],"Intranet : réseau interne et privé d'une entreprise.","TD 01, exercice I"],
+["Qu'est-ce qu'un extranet ?","Une extension de l'intranet à des clients et partenaires autorisés",["Un réseau réservé aux seuls employés","Le réseau public mondial","Un réseau sans aucun accès extérieur"],"Le corrigé du TD 01 écrit « extension de l'Internet » : il faut lire « extension de l'intranet ».","TD 01, exercice I"],
+["Quelle différence y a-t-il entre un ordinateur et un serveur ?","Le serveur est une machine puissante qui fournit des services, l'ordinateur sert à un usage personnel",["Le serveur n'a ni mémoire ni disque dur","L'ordinateur fournit les services et le serveur les utilise","Le serveur ne peut jamais être connecté à un réseau"],"Un serveur a souvent beaucoup de RAM, de disque et de puissance pour servir plusieurs clients.","TD 01, exercice I"]
+]},
+{ id:"topo", title:"Classification et topologies", note:"Cours diapos 8 à 22 et TD 01", qs:[
+["Que signifie PAN ?","Personal Area Network",["Public Access Network","Private Address Node","Primary Area Network"],"PAN : réseau personnel, restreint à quelques équipements.","Cours, diapo 10"],
+["Quelle est l'étendue d'un LAN selon le cours ?","De 1 mètre à 2 kilomètres",["Quelques dizaines de kilomètres","Un pays entier","Moins d'un mètre"],"Le LAN relie des machines proches, par exemple dans un même bâtiment.","Cours, diapo 11"],
+["Quel type de réseau interconnecte des LAN proches sur quelques dizaines de kilomètres ?","MAN",["PAN","LAN","WAN"],"MAN : Metropolitan Area Network, à l'échelle d'une ville.","Cours, diapo 12"],
+["Que signifie WAN ?","Wide Area Network",["Wireless Access Network","Web Area Node","World Address Name"],"WAN : réseau étendu, qui relie des LAN d'un pays ou du monde.","Cours, diapo 13"],
+["Quel est le type de réseau le plus répandu ?","LAN",["MAN","WAN","PAN"],"Le cours précise que le réseau local est le type le plus répandu.","Cours, diapo 11"],
+["Comment qualifier le réseau de votre maison ?","LAN",["MAN","WAN","Internet"],"Une maison est une petite zone : réseau local.","TD 01, exercice III"],
+["Comment qualifier le réseau d'une ville ?","MAN",["PAN","LAN","WAN"],"Réseau métropolitain.","TD 01, exercice III"],
+["Comment qualifier le réseau d'une entreprise multinationale ?","WAN",["PAN","LAN","MAN"],"Il relie des sites dans plusieurs pays : réseau étendu.","TD 01, exercice III"],
+["Comment appelle-t-on souvent un WAN qui appartient à une seule entreprise ?","Un réseau d'entreprise",["Un réseau personnel","Un réseau métropolitain","Un réseau local"],"C'est la formulation du cours.","Cours, diapo 13"],
+["Que décrit la topologie logique ?","La façon dont les données transitent dans les lignes de communication",["La disposition visible des machines et des câbles","Le prix des équipements du réseau","La distance maximale entre deux villes"],"Physique = configuration spatiale visible. Logique = circulation des données.","Cours, diapo 15 et 22"],
+["Quel groupe ne contient que des topologies logiques ?","Ethernet, Token Ring, FDDI",["Bus, étoile, anneau","LAN, MAN, WAN","TCP, UDP, IP"],"Les topologies logiques les plus courantes : Ethernet, Token Ring et FDDI.","Cours, diapo 22"],
+["Quelle topologie représente ce schéma ?","Bus",["Étoile","Anneau","Maillée"],"Toutes les machines sont branchées sur un seul câble : le bus.","Cours, diapo 17","Observez comment les machines sont raccordées.","bus"],
+["Quelle topologie représente ce schéma ?","Étoile",["Bus","Anneau","Arbre"],"Toutes les machines sont reliées à un équipement central.","Cours, diapo 18","Y a-t-il un point central ?","star"],
+["Quelle topologie représente ce schéma ?","Anneau",["Étoile","Bus","Arbre"],"Chaque machine est reliée à la précédente et à la suivante.","Cours, diapo 19","Suivez le câble : revient-il à son point de départ ?","ring"],
+["Quelle topologie représente ce schéma ?","Maillée",["Anneau","Étoile","Bus"],"Il existe plusieurs chemins entre les machines.","Cours, diapo 21","Comptez les chemins possibles entre deux machines.","mesh"],
+["Quelle topologie représente ce schéma ?","Arbre",["Maillée","Anneau","Bus"],"Organisation hiérarchique avec des éléments centraux à plusieurs niveaux.","Cours, diapo 20","Regardez la hiérarchie de haut en bas.","tree"],
+["Quel est un avantage de la topologie en bus ?","Elle est facile à mettre en place et peu coûteuse",["Elle offre la meilleure sécurité","Un câble coupé n'a aucun effet","Le nombre de stations est illimité"],"Le bus a l'un des coûts de mise en réseau les plus bas.","Cours, diapo 17"],
+["Pourquoi la sécurité est-elle faible sur un bus ?","Toutes les stations peuvent lire les données transmises sur le câble",["Chaque station possède un câble privé","Les données ne passent que par le routeur","Le bus ne transporte aucune donnée"],"Le câble est partagé : tout le monde voit tout.","Cours, diapo 17"],
+["En étoile, que se passe-t-il si le concentrateur central tombe en panne ?","Tout le réseau est en panne",["Seul un poste est isolé","Le réseau devient un anneau","Rien ne change"],"Tout passe par l'élément central.","Cours, diapo 18"],
+["En étoile, que se passe-t-il si le câble d'un seul poste est débranché ?","Le reste du réseau continue de fonctionner",["Tout le réseau s'arrête","Les postes voisins s'arrêtent aussi","Le concentrateur tombe en panne"],"Chaque poste a sa propre liaison vers le centre.","Cours, diapo 18"],
+["Quel est un avantage du protocole sur un anneau ?","Il évite la gestion des collisions",["Il rend le délai indépendant du nombre de nœuds","Il supprime tout câblage","Il résiste au retrait de n'importe quelle station"],"Le protocole est simple et le taux d'utilisation de la bande passante est proche de 90 %.","Cours, diapo 19"],
+["Sur un anneau, le délai de communication est...","proportionnel au nombre de nœuds",["toujours nul","indépendant du nombre de machines","d'autant plus faible qu'il y a de machines"],"Plus il y a de nœuds à traverser, plus c'est long.","Cours, diapo 19"],
+["Quel est le principal inconvénient de la topologie en arbre ?","Une panne d'un élément central peut paralyser l'ensemble",["Elle ne convient qu'à deux machines","Elle est impossible à diviser en parties","Elle n'utilise aucun équipement central"],"En revanche, le réseau divisé en parties est plus facile à gérer.","Cours, diapo 20"],
+["Quelle topologie est la plus robuste et la plus sûre ?","Maillée",["Bus","Anneau","Étoile"],"En cas de panne d'un nœud, d'autres chemins existent.","Cours, diapo 21"],
+["Quel est l'inconvénient principal de la topologie maillée ?","Un coût de mise en place important",["Une panne d'un nœud arrête tout","Aucun chemin de secours","Un seul câble partagé par tous"],"Beaucoup de liaisons, donc cher.","Cours, diapo 21"]
+]},
+{ id:"term", title:"Terminologie, supports et transmission", note:"Cours diapos 23 à 32", qs:[
+["Qu'est-ce que la bande passante ?","La quantité maximale de données transférables par seconde",["Le volume réellement transféré sur une période","La longueur maximale d'un câble","Le nombre de machines connectées"],"La bande passante est une capacité maximale.","Cours, diapo 23"],
+["Qu'est-ce que le débit ?","Le volume de données qui transite réellement pendant une période donnée",["La capacité théorique maximale du lien","Le temps de propagation d'un bit","Le nombre de ports d'un switch"],"Image du cours : la bande passante est la route, le débit est le trafic qui y circule.","Cours, diapo 23"],
+["Combien de bits y a-t-il dans un octet (byte) ?","8",["2","16","1024"],"1 octet = 8 bits.","Cours, diapo 23"],
+["Qu'est-ce qu'un port ?","Un canal logique par lequel une application envoie et reçoit des données",["Le nom d'un ordinateur sur le réseau","L'adresse gravée dans la carte réseau","Le support physique entre deux villes"],"Le port identifie l'application concernée.","Cours, diapo 24"],
+["Qu'est-ce qu'un protocole ?","Un ensemble de règles qui définit comment deux entités communiquent",["Un câble reliant deux machines","Le débit maximal d'un lien","Un équipement qui amplifie le signal"],"Sans règles communes, pas de dialogue.","Cours, diapo 24"],
+["Comment s'appelle le nom unique associé à un dispositif du réseau ?","Le nom d'hôte (hostname)",["Le port","Le masque","La bande passante"],"Chaque dispositif a un nom d'hôte.","Cours, diapo 25"],
+["Lequel est un support de transmission ?","La fibre optique",["Le protocole TCP","Le masque de sous-réseau","Le nom d'hôte"],"Supports : coaxial, paire torsadée, fibre optique, ondes radio, satellite.","Cours, diapo 26"],
+["Selon le TD 01, quel support sert typiquement à la télévision à la maison ?","Le câble coaxial",["La paire torsadée croisée","Le port USB","Le concentrateur"],"Le corrigé cite la fibre (réseau international), le coaxial (TV) et les ondes radio (téléphonie).","TD 01, exercice I"],
+["En qualité de service, que mesure la latence ?","Le temps de transfert",["Le volume transféré","Le taux d'erreurs","Le nombre de réseaux"],"Débit = volume, latence = temps, fiabilité = taux d'erreurs.","Cours, diapo 27"],
+["En qualité de service, la fiabilité s'exprime par...","le taux d'erreurs",["le temps de transfert","le nombre de couches","la longueur de l'adresse"],"Moins il y a d'erreurs, plus la liaison est fiable.","Cours, diapo 27"],
+["Comment les données circulent-elles en transmission série ?","Bit par bit sur la voie",["N bits en même temps sur N voies","Octet par octet sur huit voies","Sans aucune voie physique"],"Série = un bit à la fois.","Cours, diapo 28"],
+["Comment les données circulent-elles en transmission parallèle ?","N bits en même temps sur N voies différentes",["Un bit à la fois sur une seule voie","Toujours dans un seul sens et bit par bit","Uniquement par satellite"],"Parallèle = transmission simultanée de N bits.","Cours, diapo 28"],
+["En série asynchrone, quand l'émetteur envoie-t-il le signal de synchronisation ?","Au début seulement d'une séquence, par exemple un octet",["À chaque bit","Jamais","Uniquement après la fin de la communication"],"En synchrone, le récepteur se synchronise à chaque bit.","Cours, diapo 30"],
+["En série synchrone, le récepteur peut se synchroniser...","à chaque bit",["une seule fois par jour","au début d'un octet seulement","après réception du fichier entier"],"C'est la différence avec le mode asynchrone.","Cours, diapo 30"],
+["Une liaison qui ne permet le passage des données que dans un seul sens est...","simplex",["half-duplex","full-duplex","multipoint"],"Simplex = unidirectionnelle.","Cours, diapo 32"],
+["Deux talkies-walkies : on parle dans les deux sens mais chacun son tour. C'est une liaison...","half-duplex",["simplex","full-duplex","multicast"],"Bidirectionnelle, sans émission simultanée.","Cours, diapo 32"],
+["Quelle liaison permet d'émettre et de recevoir en même temps ?","Full-duplex",["Simplex","Half-duplex","Aucune"],"Le full-duplex utilise une voie pour l'émission et une pour la réception.","Cours, diapo 32"],
+["Un message envoyé à un seul destinataire est un...","unicast",["multicast","broadcast","simplex"],"Uni = un seul.","Cours, diapo 31"],
+["Un message envoyé à un groupe précis de machines est un...","multicast",["unicast","broadcast","loopback"],"Multicast = communication de groupe.","Cours, diapo 31"],
+["Un message envoyé à toutes les machines du réseau est un...","broadcast",["unicast","multicast","point à point"],"Broadcast = diffusion générale.","Cours, diapo 31"],
+["Quels sont les deux modes de liaison cités dans le cours ?","Point à point et multipoint",["Série et parallèle","Public et privé","Simplex et unicast"],"Mode de liaison : point à point ou multipoint.","Cours, diapo 31"]
+]},
+{ id:"osi", title:"Modèles OSI, TCP/IP et équipements", note:"Cours diapos 33 à 45", qs:[
+["Pourquoi les réseaux sont-ils organisés en couches ?","Pour réduire la complexité de conception",["Pour augmenter le nombre de câbles","Pour interdire la communication entre constructeurs","Pour supprimer les protocoles"],"Chaque couche offre des services à la couche supérieure en masquant les détails.","Cours, diapo 33"],
+["La couche n d'une machine dialogue avec...","la couche n de l'autre machine",["la couche n+1 de l'autre machine","la couche physique uniquement","toutes les couches à la fois"],"Les règles de ce dialogue forment le protocole de la couche n.","Cours, diapo 34"],
+["Que signifie OSI ?","Open Systems Interconnection",["Open Software Internet","Operating System Interface","Official Standard for IP"],"Le modèle OSI permet la communication entre équipements hétérogènes.","Cours, diapo 36"],
+["Combien de couches compte le modèle OSI ?","7",["4","5","6"],"7 couches, de la physique à l'application. TCP/IP en a 4.","Cours, diapo 36"],
+["En quelle année la modélisation OSI a-t-elle abouti ?","1984",["1969","1993","2000"],"1984 : architecture en 7 couches.","Cours, diapo 36"],
+["Quel est le bon ordre des couches OSI, de la 1 à la 7 ?","Physique, Liaison, Réseau, Transport, Session, Présentation, Application",["Physique, Réseau, Liaison, Transport, Session, Présentation, Application","Physique, Liaison, Réseau, Session, Transport, Présentation, Application","Application, Physique, Liaison, Réseau, Transport, Session, Présentation"],"Retenez de 1 à 7 : Physique, Liaison, Réseau, Transport, Session, Présentation, Application.","Cours, diapo 35","La couche 3 est celle du routage, la 4 celle de TCP."],
+["Quelle couche s'occupe du routage des paquets ?","Réseau",["Transport","Liaison de données","Session"],"Couche 3 : routage et adresses logiques.","Cours, diapo 38"],
+["Quelle couche gère la compression et le cryptage ?","Présentation",["Session","Application","Réseau"],"Couche 6 : mise en forme de l'information.","Cours, diapo 38"],
+["Quelle couche ouvre et ferme le dialogue avec la station de destination ?","Session",["Transport","Présentation","Physique"],"Couche 5.","Cours, diapo 38"],
+["Quelle couche assure le transport de bout en bout et peut fragmenter les données ?","Transport",["Réseau","Session","Liaison de données"],"Couche 4 : elle s'assure que les morceaux arrivent à destination.","Cours, diapo 38"],
+["Quelle couche est la plus proche de l'utilisateur ?","Application",["Présentation","Transport","Physique"],"Couche 7 : transfert de fichiers, messagerie, terminal virtuel.","Cours, diapo 38"],
+["Les trames et les adresses MAC relèvent de quelle couche ?","Liaison de données",["Réseau","Transport","Application"],"Couche 2.","Cours, diapo 37"],
+["Les câbles, connecteurs et signaux relèvent de quelle couche ?","Physique",["Liaison de données","Réseau","Session"],"Couche 1.","Cours, diapo 37"],
+["Qu'est-ce que l'encapsulation ?","Chaque couche ajoute son en-tête devant les données reçues de la couche supérieure",["Chaque couche supprime les données de la couche supérieure","Le routeur coupe le câble en plusieurs parties","L'utilisateur chiffre lui-même son adresse IP"],"Les informations de contrôle ajoutées sont appelées en-têtes (headers).","Cours, diapo 39 et 40"],
+["À l'envoi, dans quel sens les données traversent-elles les couches ?","De haut en bas",["De bas en haut","Seulement dans la couche 4","Dans un ordre aléatoire"],"Émission : haut vers bas. Réception : bas vers haut.","Cours, diapo 39"],
+["Quelles sont les 4 couches du modèle TCP/IP ?","Application, Transport, Internet, Accès réseau",["Application, Session, Réseau, Physique","Présentation, Transport, Liaison, Physique","Application, Transport, Liaison, Session"],"Question posée au devoir 2025-2026.","Cours, diapo 44"],
+["La couche Application de TCP/IP regroupe quelles couches OSI ?","Application, Présentation et Session",["Application et Transport","Session, Transport et Réseau","Application seulement"],"Les couches 5, 6 et 7.","Cours, diapo 44"],
+["La couche Accès réseau de TCP/IP correspond à quelles couches OSI ?","Liaison de données et Physique",["Réseau et Transport","Session et Présentation","Réseau seulement"],"Les couches 1 et 2.","Cours, diapo 44"],
+["Quel est le protocole de base de la couche Internet de TCP/IP ?","IP",["HTTP","TCP","FTP"],"IP : Internet Protocol.","Cours, diapo 43"],
+["Lequel est un protocole de la couche Transport ?","UDP",["IP","HTTP","ICMP"],"Transport : TCP et UDP.","Cours, diapo 43"],
+["Lequel est un protocole de la couche Application ?","SMTP",["TCP","IP","ARP"],"Application : HTTP, SMTP, FTP, DNS, TFTP.","Cours, diapo 43"],
+["Dans le schéma TCP/IP du cours, à quelle couche se trouve ICMP ?","Internet (réseau)",["Application","Transport","Accès réseau"],"ICMP, IP et ARP/RARP sont placés dans la couche Internet.","Cours, diapo 43"],
+["Quel principe est commun aux modèles OSI et TCP/IP ?","L'encapsulation et la décapsulation",["Un nombre identique de couches","L'absence de protocoles","Une couche unique pour tout"],"Les deux fonctionnent sur ce principe.","Cours, diapo 44"],
+["Quel est le rôle d'un switch ?","Relier les machines d'un même réseau local et diriger chaque trame vers son destinataire",["Relier des réseaux différents en choisissant une route","Transformer une adresse privée en câble","Recopier chaque trame sur tous les ports sans jamais choisir"],"Le switch travaille avec les adresses MAC (couche 2).","Devoir 2025-2026, exercice 2"],
+["Quel est le rôle d'un routeur ?","Relier des réseaux différents et acheminer les paquets selon l'adresse IP",["Relier uniquement des postes du même réseau","Fournir le courant aux machines","Remplacer la carte réseau des postes"],"Le routeur travaille en couche 3.","Devoir 2025-2026, exercice 2"],
+["Quel équipement recopie ce qu'il reçoit sur tous ses autres ports ?","Le hub (concentrateur)",["Le routeur","Le switch","Le serveur"],"Le hub ne filtre pas, contrairement au switch.","Cours, diapo 45","Il travaille seulement en couche physique."]
+]},
+{ id:"ip", title:"Adressage IPv4", note:"Cours diapos 46 à 68", qs:[
+["Quelle est la taille d'une adresse IPv4 ?","32 bits",["16 bits","48 bits","64 bits"],"32 bits, soit 4 octets. 48 bits correspond à une adresse MAC.","Cours, diapo 49"],
+["Quelles sont les deux fonctions de base de la couche réseau citées dans le cours ?","L'adressage et le routage",["Le chiffrement et la compression","La session et la présentation","Le câblage et le signal"],"Identifier les machines et trouver un chemin vers elles.","Cours, diapo 47"],
+["À quoi une adresse IP est-elle attribuée ?","À une interface réseau",["À un câble","À un utilisateur","À un boîtier, même sans interface"],"Une machine avec deux interfaces peut avoir deux adresses.","Cours, diapo 48"],
+["Quelle valeur peut prendre chaque nombre d'une adresse IPv4 ?","De 0 à 255",["De 1 à 256","De 0 à 127","De 0 à 999"],"8 bits donnent 256 valeurs, de 0 à 255.","Cours, diapo 50"],
+["Laquelle de ces adresses est invalide ?","131.108.122.264",["131.108.122.204","10.0.0.1","223.255.255.1"],"264 dépasse 255.","Cours, diapo 50"],
+["Quelles sont les deux parties d'une adresse IP ?","NET-ID et HOST-ID",["MAC et port","Débit et latence","En-tête et trame"],"Numéro de réseau + numéro de machine.","Cours, diapo 51"],
+["Combien vaut 131 en binaire sur 8 bits ?","10000011",["10000001","11000011","10001100"],"131 = 128 + 2 + 1.","Cours, diapo 50","Décomposez 131 avec 128, 64, 32, 16, 8, 4, 2, 1."],
+["Combien vaut 11001100 en décimal ?","204",["196","200","220"],"128 + 64 + 8 + 4 = 204.","Cours, diapo 50"],
+["Par quels bits commence une adresse de classe A ?","0",["10","110","1110"],"A : 0, B : 10, C : 110, D : 1110.","Cours, diapo 54"],
+["Par quels bits commence une adresse de classe B ?","10",["0","110","1110"],"B commence par 10 (128 à 191).","Cours, diapo 55"],
+["Par quels bits commence une adresse de classe C ?","110",["10","1110","1111"],"C commence par 110 (192 à 223).","Cours, diapo 56"],
+["Quelle est la plage du premier octet en classe B ?","128 à 191",["1 à 126","192 à 223","224 à 239"],"10000000 = 128 et 10111111 = 191.","Cours, diapo 68"],
+["Quelle est la plage du premier octet en classe C ?","192 à 223",["128 à 191","224 à 239","1 à 126"],"11000000 = 192 et 11011111 = 223.","Cours, diapo 68"],
+["Quelle est la classe de 90.25.48.10 ?","A",["B","C","D"],"90 est entre 1 et 126.","Cours, diapo 54"],
+["Quelle est la classe de 138.96.32.3 ?","B",["A","C","D"],"138 est entre 128 et 191.","TD 02, exercice IV"],
+["Quelle est la classe de 204.160.241.93 ?","C",["A","B","D"],"204 est entre 192 et 223.","TD 02, exercice IV"],
+["Quelle est la classe de 226.5.5.11 ?","D",["B","C","E"],"224 à 239 : classe D.","Cours, diapo 58"],
+["Quelle est la classe de 242.5.5.11 ?","E",["A","C","D"],"À partir de 240 : classe E.","Cours, diapo 58"],
+["À quoi sert la classe D ?","Au multicast (communication de groupe)",["Aux grands réseaux d'entreprise","Aux adresses de boucle locale","Aux réseaux domestiques"],"La classe E, elle, est réservée aux tests.","Cours, diapo 58"],
+["À quoi sert une adresse commençant par 127 ?","À la boucle de retour (loopback) vers la machine elle-même",["À diffuser vers tout Internet","À désigner la passerelle","Au multicast"],"Le paquet reste sur la même machine, sans passer par le réseau.","Cours, diapo 59"],
+["Quel est le masque par défaut de la classe A ?","255.0.0.0",["255.255.0.0","255.255.255.0","255.255.255.255"],"Classe A : /8.","Cours, diapo 63"],
+["Quel est le masque par défaut de la classe B ?","255.255.0.0",["255.0.0.0","255.255.255.0","255.255.240.0"],"Classe B : /16.","Cours, diapo 63"],
+["Combien d'hôtes utilisables offre un réseau de classe C ?","254",["256","255","128"],"2^8 − 2 = 254.","Cours, diapo 68"],
+["Combien d'hôtes utilisables offre un réseau de classe B ?","65 534",["65 536","16 384","32 766"],"2^16 − 2 = 65 534.","Cours, diapo 68"],
+["Combien d'hôtes utilisables offre un réseau de classe A ?","16 777 214",["16 777 216","2 097 152","65 534"],"2^24 − 2 = 16 777 214.","Cours, diapo 68"],
+["Combien vaut 2^21, le nombre de réseaux de classe C ?","2 097 152",["209 752","1 048 576","4 194 304"],"La diapo 56 écrit 209 752 : c'est une coquille.","Cours, diapo 56"],
+["Une adresse dont tous les bits de la partie hôte sont à 0 désigne...","le réseau lui-même",["la diffusion","la boucle locale","la passerelle obligatoire"],"On ne peut pas l'attribuer à une machine.","Cours, diapo 62"],
+["Une adresse dont tous les bits de la partie hôte sont à 1 est...","l'adresse de diffusion (broadcast)",["l'adresse du réseau","l'adresse de boucle locale","la première adresse d'hôte"],"Elle vise toutes les machines du réseau.","Cours, diapo 64"],
+["Que désigne l'adresse 0.0.0.0 selon le cours ?","Tous les réseaux",["La boucle locale","Le premier hôte de classe A","Le multicast"],"Zéros dans les parties réseau et hôte.","Cours, diapo 62"],
+["Comment construit-on un masque de réseau ?","Bits réseau à 1 et bits hôte à 0",["Bits réseau à 0 et bits hôte à 1","Tous les bits à 1","On recopie l'adresse IP"],"Puis on convertit en décimal pointé.","Cours, diapo 63"],
+["Quelle est l'adresse de diffusion de 12.30.10.2/8 ?","12.255.255.255",["12.30.255.255","12.30.10.255","12.0.0.0"],"/8 : seuls les 8 premiers bits sont le réseau.","Cours, diapo 64"],
+["Quelle est l'adresse réseau de 172.30.10.2/16 ?","172.30.0.0",["172.0.0.0","172.30.10.0","172.30.255.255"],"/16 : les deux premiers octets forment le réseau.","Cours, diapo 65"],
+["Quel est le dernier hôte valide du réseau de 192.130.10.2/24 ?","192.130.10.254",["192.130.10.255","192.130.10.253","192.130.255.254"],".255 est la diffusion, donc le dernier hôte est .254.","Cours, diapo 66"],
+["Laquelle de ces adresses est privée ?","172.20.5.1",["172.32.5.1","192.169.1.1","11.0.0.1"],"Plages privées : 10.0.0.0/8, 172.16.0.0 à 172.31.255.255 et 192.168.0.0/16.","Cours, diapo 67","Trois plages seulement sont privées : en 10, en 172 et en 192."],
+["À quoi sert une adresse publique ?","À communiquer sur Internet",["Uniquement à tester sa propre machine","À rester invisible dans un réseau local","À nommer un câble"],"Les adresses privées sont destinées aux réseaux locaux.","Cours, diapo 67"]
+]},
+{ id:"sub", title:"Subnetting et calcul d'adresses", note:"Cours diapos 69 à 73 et TD 02", qs:[
+["Qu'est-ce que le subnetting ?","La subdivision d'un réseau en plusieurs sous-réseaux",["La fusion de plusieurs réseaux en un seul","Le chiffrement des adresses IP","Le remplacement des routeurs par des hubs"],"Il segmente aussi le réseau en plusieurs domaines de broadcast.","Cours, diapo 69"],
+["Lequel est un avantage du subnetting ?","Il réduit le trafic et optimise la bande passante",["Il augmente la bande passante physique du câble","Il supprime toutes les adresses de diffusion","Il crée de nouvelles adresses IP publiques"],"Autres avantages : délégation de l'administration et analyse plus facile.","Cours, diapo 70"],
+["Avec n bits d'hôte, combien d'hôtes utilisables a-t-on ?","2^n − 2",["2^n","n − 2","2^n + 2"],"On retire l'adresse réseau et l'adresse de diffusion.","Cours, diapo 72"],
+["Avec n bits empruntés, combien de sous-réseaux obtient-on ?","2^n",["n","2n","2^n − n"],"Chaque bit emprunté double le nombre de sous-réseaux.","Cours, diapo 72"],
+["Quelle opération donne l'adresse réseau à partir de l'adresse IP et du masque ?","Un ET logique (AND)",["Une addition","Un OU logique avec l'inverse du masque","Une division"],"Le OU avec le masque inversé donne l'adresse de diffusion.","TD 02, exercice II"],
+["Quel masque correspond à /10 ?","255.192.0.0",["255.224.0.0","255.128.0.0","255.255.192.0"],"8 bits + 2 bits : 11000000 = 192.","TD 02, exercice I"],
+["Quel masque correspond à /13 ?","255.248.0.0",["255.240.0.0","255.252.0.0","255.255.248.0"],"8 bits + 5 bits : 11111000 = 248.","TD 02, exercice I"],
+["Quel masque correspond à /19 ?","255.255.224.0",["255.255.192.0","255.255.240.0","255.224.0.0"],"16 bits + 3 bits : 224.","TD 02, exercice I"],
+["Quel masque correspond à /21 ?","255.255.248.0",["255.255.240.0","255.255.252.0","255.255.255.248"],"16 bits + 5 bits : 248.","TD 02, exercice I"],
+["Quel masque correspond à /23 ?","255.255.254.0",["255.255.252.0","255.255.255.254","255.255.248.0"],"16 bits + 7 bits : 254.","TD 02, exercice I"],
+["Quel masque correspond à /30 ?","255.255.255.252",["255.255.255.248","255.255.255.254","255.255.255.240"],"24 bits + 6 bits : 252.","TD 02, exercice I"],
+["Quelle est l'écriture binaire de 145.32.59.2 ?","10010001.00100000.00111011.00000010",["10010001.00100000.00110111.00000010","10001001.00100000.00111011.00000010","10010001.01000000.00111011.00000100"],"145 = 128+16+1 ; 32 ; 59 = 32+16+8+2+1 ; 2.","TD 02, exercice I"],
+["Quelle est l'adresse réseau de 166.13.21.2/20 ?","166.13.16.0",["166.13.21.0","166.13.0.0","166.13.20.0"],"3e octet : 21 ET 240 = 16.","TD 02, exercice II","En /20, le 3e octet avance par pas de 16."],
+["Quelle est l'adresse réseau de 12.66.34.2/10 ?","12.64.0.0",["12.66.0.0","12.0.0.0","12.32.0.0"],"2e octet : 66 ET 192 = 64.","TD 02, exercice II","En /10, le 2e octet avance par pas de 64."],
+["Quelle est l'adresse réseau de 220.220.220.35/28 ?","220.220.220.32",["220.220.220.16","220.220.220.35","220.220.220.0"],"Pas de 16 : 35 est dans le bloc 32 à 47.","TD 02, exercice II","En /28, les blocs font 16 adresses."],
+["Quelle est l'adresse réseau de 173.16.100.3/18 ?","173.16.64.0",["173.16.96.0","173.16.100.0","173.16.0.0"],"3e octet : 100 ET 192 = 64.","TD 02, exercice II","En /18, le 3e octet avance par pas de 64."],
+["Quelle est l'adresse de diffusion de 145.16.64.0/18 ?","145.16.127.255",["145.16.64.255","145.16.95.255","145.16.255.255"],"Bloc de 64 sur le 3e octet : 64 à 127.","TD 02, exercice III","Le bloc suivant commence à 145.16.128.0."],
+["Quel est le dernier hôte du réseau 145.16.64.0/20 ?","145.16.79.254",["145.16.79.255","145.16.80.254","145.16.64.254"],"Bloc de 16 : 64 à 79. Diffusion 79.255, dernier hôte 79.254.","TD 02, exercice III"],
+["Quelles sont la première et la dernière adresse d'hôte de 18.1.5.24/29 ?","18.1.5.25 et 18.1.5.30",["18.1.5.24 et 18.1.5.31","18.1.5.25 et 18.1.5.31","18.1.5.25 et 18.1.5.38"],"Bloc de 8 : 24 (réseau) à 31 (diffusion).","TD 02, exercice III"],
+["Quelle est l'adresse de diffusion de 10.96.0.0/11 ?","10.127.255.255",["10.96.255.255","10.111.255.255","10.255.255.255"],"Pas de 32 sur le 2e octet : 96 à 127.","TD 02, exercice III"],
+["On découpe 134.214.0.0/16 en 8 sous-réseaux. Quel masque utiliser ?","255.255.224.0",["255.255.240.0","255.255.192.0","255.255.248.0"],"8 = 2^3, donc /16 + 3 = /19.","Cours, diapo 73"],
+["134.214.0.0/16 découpé en /19 : combien de machines par sous-réseau ?","8 190",["8 192","4 094","16 382"],"32 − 19 = 13 bits d'hôte : 2^13 − 2 = 8 190.","Cours, diapo 73"],
+["134.214.0.0/16 découpé en /19 : quelle est la diffusion du 2e sous-réseau ?","134.214.63.255",["134.214.31.255","134.214.64.255","134.214.95.255"],"Le 2e sous-réseau va de 134.214.32.0 à 134.214.63.255.","Cours, diapo 73"],
+["Réseau de classe B avec le masque 255.255.240.0 : combien d'hôtes par sous-réseau ?","4 094",["4 096","2 046","8 190"],"/20 : 12 bits d'hôte, 2^12 − 2.","Cours, diapo 73"],
+["Réseau de classe B avec le masque 255.255.240.0 : combien de sous-réseaux ?","16",["4","8","32"],"4 bits empruntés (20 − 16) : 2^4.","Cours, diapo 73"],
+["Quel est le plus petit sous-réseau (masque le plus long) pouvant contenir 25 hôtes ?","255.255.255.224 (/27)",["255.255.255.240 (/28)","255.255.255.248 (/29)","255.255.255.252 (/30)"],"/27 donne 30 hôtes. /28 n'en donne que 14.","Cours, diapo 73"],
+["TD 02 : le plus grand sous-réseau demande 29 machines. Combien de bits d'hôte faut-il au minimum ?","5",["4","6","3"],"2^5 − 2 = 30 ≥ 29, alors que 2^4 − 2 = 14.","TD 02, exercice V"],
+["En /27 à partir de 192.168.1.0, quelle est l'adresse réseau du 3e sous-réseau ?","192.168.1.64",["192.168.1.32","192.168.1.96","192.168.1.54"],"Pas de 32 : 0, 32, 64.","TD 02, exercice V"],
+["Le 2e sous-réseau 192.168.1.32/27 reçoit 29 machines à partir de .33. Quelle est l'adresse de la dernière ?","192.168.1.61",["192.168.1.62","192.168.1.60","192.168.1.63"],"33 + 29 − 1 = 61.","TD 02, exercice V","La première machine compte aussi dans les 29."]
+]},
+{ id:"calc", title:"Conversions et débits", note:"TD 01, exercice IV (unités en puissances de 10)", qs:[
+["Convertir 50 octets en bits.","400 bits",["50 bits","6,25 bits","500 bits"],"50 × 8 = 400.","TD 01, exercice IV"],
+["Convertir 14 Ko en octets.","14 000 octets",["1 400 octets","112 000 octets","14 000 000 octets"],"1 Ko = 10^3 octets dans le TD.","TD 01, exercice IV"],
+["Convertir 1580 Mo en Go.","1,58 Go",["15,8 Go","0,158 Go","1 580 000 Go"],"On divise par 1000.","TD 01, exercice IV"],
+["Convertir 4500 Ko en gigabits.","0,036 Gbit",["0,0045 Gbit","0,00056 Gbit","36 Gbit"],"4500 × 10^3 × 8 ÷ 10^9 = 0,036. Le corrigé du TD 01 divise par 8 : c'est une erreur, il faut multiplier.","TD 01, exercice IV","Octets vers bits : multipliez par 8. Puis divisez par 10^9."],
+["Convertir 1,45 To en Mo.","1 450 000 Mo",["1 450 Mo","145 000 Mo","1 450 000 000 Mo"],"1 To = 10^6 Mo.","TD 01, exercice IV"],
+["Convertir 24 Kbit/s en bit/s.","24 000 bit/s",["2 400 bit/s","192 000 bit/s","24 000 000 bit/s"],"Kilo = 1000. Pas de × 8 : on reste en bits.","TD 01, exercice IV"],
+["Convertir 100 Mbit/s en bit/s.","100 000 000 bit/s",["100 000 bit/s","10 000 000 bit/s","800 000 000 bit/s"],"100 × 10^6 = 10^8.","TD 01, exercice IV"],
+["Convertir 154 000 bit/s en Mbit/s.","0,154 Mbit/s",["1,54 Mbit/s","154 Mbit/s","0,0154 Mbit/s"],"On divise par 10^6.","TD 01, exercice IV"],
+["Quelle formule donne le temps de transfert ?","Temps = quantité de données ÷ débit",["Temps = débit ÷ quantité de données","Temps = débit × quantité de données","Temps = quantité de données − débit"],"Et débit = quantité ÷ temps.","TD 01, exercice IV"],
+["Un fichier de 400 Mo est envoyé en 32 s. Quel est le débit ?","100 Mbit/s",["12,5 Mbit/s","12 800 Mbit/s","50 Mbit/s"],"400 × 8 = 3200 Mbit ; 3200 ÷ 32 = 100.","TD 01, exercice IV","Convertissez d'abord les Mo en Mbit."],
+["Combien de temps pour télécharger 10 Mo à 2 Mbit/s ?","40 s",["5 s","20 s","80 s"],"10 Mo = 80 Mbit ; 80 ÷ 2 = 40 s.","TD 01, exercice IV","Convertissez les Mo en Mbit."],
+["Combien de temps pour transférer 25 Mo à 100 Mbit/s ?","2 s",["0,25 s","4 s","20 s"],"25 × 8 = 200 Mbit ; 200 ÷ 100 = 2 s.","Application du TD 01"]
+]},
+{ id:"d26", title:"Devoir 2025-2026", note:"Les réponses sont les miennes : le sujet fourni n'a pas de corrigé", qs:[
+["Un lien a une bande passante de 100 Mb/s mais un débit réel de 20 Mb/s. Cela signifie que...","la capacité maximale n'est pas entièrement utilisée",["le lien est forcément défectueux","le débit dépasse la capacité","le réseau est mal adressé"],"La bande passante est le maximum, le débit est ce qui passe réellement.","Devoir 2025-2026, QCM 1"],
+["Un protocole réseau définit principalement...","les règles de communication",["le matériel à utiliser","le chemin physique des données","le débit du réseau"],"Un protocole est un ensemble de règles.","Devoir 2025-2026, QCM 2"],
+["Une erreur survient lors du routage d'un paquet IP. Quelle couche OSI est concernée ?","Réseau",["Transport","Liaison","Application"],"Le routage est le rôle de la couche 3.","Devoir 2025-2026, QCM 3"],
+["Le but principal du subnetting est de...","segmenter un réseau pour mieux le gérer",["augmenter le débit","réduire le nombre d'adresses IP","supprimer les routeurs"],"On découpe un réseau en sous-réseaux.","Devoir 2025-2026, QCM 4"],
+["Quand le préfixe du masque grandit, par exemple de /26 à /28...","le nombre d'hôtes par sous-réseau diminue",["le nombre de sous-réseaux diminue","le nombre d'hôtes augmente","l'adresse change de classe"],"/26 : 62 hôtes. /28 : 14 hôtes.","Devoir 2025-2026, QCM 5"],
+["Quelle topologie est utilisée sur Internet, et pourquoi ?","Maillée, car le réseau reste stable si un nœud tombe en panne",["Bus, car un seul câble relie le monde","Étoile, car un seul centre contrôle tout","Anneau, car chaque pays n'a qu'un voisin"],"Plusieurs chemins existent entre deux points.","Devoir 2025-2026, exercice 2"],
+["Quel câble pour relier un PC à un switch ?","Un câble droit",["Un câble croisé","Un câble coaxial TV","Un câble d'alimentation"],"Équipements différents : câble droit.","Devoir 2025-2026, exercice 2","PC et switch sont des équipements de types différents."],
+["Quel câble pour relier directement deux PC ?","Un câble croisé",["Un câble droit","Un câble coaxial TV","Un câble téléphonique"],"Équipements de même type : câble croisé (le matériel récent avec Auto-MDIX accepte les deux).","Devoir 2025-2026, exercice 2","Les deux équipements sont du même type."],
+["Quel câble pour relier deux switchs ?","Un câble croisé",["Un câble droit","Un câble coaxial TV","Un câble série d'imprimante"],"Même type d'équipement : croisé (le matériel récent avec Auto-MDIX accepte les deux).","Devoir 2025-2026, exercice 2"],
+["192.168.10.25 avec le masque 255.255.255.0 : quelle est la classe ?","C",["A","B","D"],"192 est dans la plage 192 à 223.","Devoir 2025-2026, étude de cas 1"],
+["192.168.10.25/24 : quelle est l'adresse du réseau ?","192.168.10.0",["192.168.0.0","192.168.10.1","192.168.10.255"],"Les bits d'hôte passent à 0.","Devoir 2025-2026, étude de cas 1"],
+["192.168.10.25/24 : quelle est l'adresse de broadcast ?","192.168.10.255",["192.168.10.0","192.168.10.254","192.168.255.255"],"Les bits d'hôte passent à 1.","Devoir 2025-2026, étude de cas 1"],
+["192.168.10.25/24 : combien d'hôtes possibles ?","254",["256","255","253"],"2^8 − 2.","Devoir 2025-2026, étude de cas 1"],
+["Quel est le rôle du masque de sous-réseau ?","Séparer la partie réseau et la partie hôte de l'adresse",["Cacher l'adresse IP aux pirates","Augmenter le débit","Donner un nom à la machine"],"Les 1 marquent le réseau, les 0 marquent l'hôte.","Devoir 2025-2026, étude de cas 1"],
+["Quel est le rôle de la passerelle par défaut ?","Permettre d'atteindre les machines situées hors du réseau local",["Attribuer une adresse MAC","Relier le PC à son écran","Chiffrer tous les messages"],"C'est en général l'adresse du routeur.","Devoir 2025-2026, étude de cas 1"],
+["Un PC a une adresse IP correcte mais n'accède pas à Internet. Quelle cause est plausible ?","Passerelle par défaut absente ou erronée",["Adresse IP écrite en notation décimale","Masque correct et passerelle correcte","Nom d'hôte trop court"],"Sans passerelle, les paquets ne sortent pas du réseau local. Un serveur DNS mal réglé est une autre cause possible.","Devoir 2025-2026, étude de cas 1"],
+["192.168.1.0/24 à découper en 4 sous-réseaux : combien de bits emprunter ?","2",["1","3","4"],"2^2 = 4.","Devoir 2025-2026, étude de cas 2"],
+["192.168.1.0/24 en 4 sous-réseaux : quel est le nouveau masque ?","255.255.255.192",["255.255.255.128","255.255.255.224","255.255.255.240"],"/24 + 2 = /26.","Devoir 2025-2026, étude de cas 2"],
+["192.168.1.0/26 : quels sont le réseau et le broadcast du 2e sous-réseau ?","192.168.1.64 et 192.168.1.127",["192.168.1.63 et 192.168.1.126","192.168.1.32 et 192.168.1.63","192.168.1.64 et 192.168.1.128"],"Blocs de 64 : 0, 64, 128, 192.","Devoir 2025-2026, étude de cas 2"],
+["192.168.1.0/26 : quels sont le réseau et le broadcast du 4e sous-réseau ?","192.168.1.192 et 192.168.1.255",["192.168.1.128 et 192.168.1.191","192.168.1.193 et 192.168.1.254","192.168.1.224 et 192.168.1.255"],"Le 4e bloc commence à 192.","Devoir 2025-2026, étude de cas 2"],
+["192.168.1.0/26 : combien d'hôtes utilisables par sous-réseau ?","62",["64","30","63"],"2^6 − 2 = 62.","Devoir 2025-2026, étude de cas 2"]
+]},
+{ id:"d25", title:"Devoir 2024-2025", note:"D'après le corrigé fourni", qs:[
+["Le protocole HTTP fonctionne principalement sur quelle couche OSI ?","Application",["Transport","Réseau","Liaison"],"HTTP est un protocole applicatif.","Devoir 2024-2025, QCM 1"],
+["L'adresse 192.168.1.1 est...","une adresse privée",["une adresse publique","une adresse de diffusion","une adresse multicast"],"Elle appartient à 192.168.0.0/16.","Devoir 2024-2025, QCM 3"],
+["Le protocole TCP est utilisé pour...","une communication fiable et orientée connexion",["une communication rapide et non fiable","uniquement le transfert de fichiers","attribuer les adresses MAC"],"La communication rapide sans connexion correspond à UDP.","Devoir 2024-2025, QCM 4"],
+["Quel équipement relie plusieurs réseaux entre eux ?","Un routeur",["Un switch","Un hub","Une carte son"],"Le routeur fait passer les paquets d'un réseau à l'autre.","Devoir 2024-2025, QCM 5"],
+["Quelle est la différence principale entre un LAN et un WAN ?","La distance couverte",["La couleur des câbles","La taille d'une adresse IPv4","Le système d'exploitation"],"Local contre étendu.","Devoir 2024-2025, QCM 6"],
+["172.16.15.10 avec le masque 255.255.255.0 : quelle est l'adresse réseau ?","172.16.15.0",["172.16.0.0","172.16.15.1","172.16.15.255"],"Le masque réserve 24 bits au réseau, même si l'adresse est de classe B.","Devoir 2024-2025, exercice 2"],
+["Quelle est la comparaison correcte entre adresse IP et adresse MAC ?","L'IP est logique et sert au routage, la MAC identifie la carte réseau en local",["L'IP est gravée dans la carte, la MAC change selon le réseau","Les deux font 32 bits","La MAC sert au routage sur Internet, l'IP seulement au câble"],"MAC : physique, portée locale. IP : logique, change selon le réseau.","Devoir 2024-2025, exercice 2"],
+["Comparé au sans fil, un réseau câblé est généralement...","plus rapide et plus stable",["plus mobile","plus sensible aux interférences radio","sans aucun support physique"],"Le sans fil gagne en mobilité.","Devoir 2024-2025, exercice 2"],
+["Sur un switch, A (192.168.1.10) envoie un unicast à B (192.168.1.20). Que fait le switch ?","Il transmet seulement vers B",["Il transmet à toutes les machines","Il bloque le paquet","Il change l'adresse IP de B"],"Le switch dirige la trame vers le port du destinataire.","Devoir 2024-2025, exercice 3"],
+["A émet un broadcast. B et C sont branchés sur le même switch. Qui le reçoit ?","B et C",["B seulement","C seulement","Aucune machine"],"Le switch diffuse le broadcast sur tous les autres ports.","Devoir 2024-2025, exercice 3"],
+["Pourquoi A (192.168.1.10/24) ne peut-elle pas communiquer avec C (192.168.2.10/24) à travers un simple switch ?","Elles sont sur des réseaux différents et il n'y a pas de routeur",["Leurs adresses sont publiques","Le switch ne relie jamais deux machines","C n'a pas d'adresse IP"],"Réseaux 192.168.1.0 et 192.168.2.0 : il faut du routage.","Devoir 2024-2025, exercice 3"],
+["192.168.10.0/24 divisé en 8 sous-réseaux : quel nouveau masque ?","255.255.255.224",["255.255.255.192","255.255.255.240","255.255.255.248"],"3 bits empruntés : /27.","Devoir 2024-2025, exercice 4"],
+["192.168.10.0/27 : combien de machines par sous-réseau ?","30",["32","14","62"],"2^5 − 2 = 30.","Devoir 2024-2025, exercice 4"],
+["192.168.10.0/27 : quelle est l'adresse de diffusion du 1er sous-réseau ?","192.168.10.31",["192.168.10.32","192.168.10.30","192.168.10.255"],"Le 1er bloc va de 0 à 31.","Devoir 2024-2025, exercice 4"],
+["192.168.10.0/27 : quelle est l'adresse réseau du 8e et dernier sous-réseau ?","192.168.10.224",["192.168.10.192","192.168.10.240","192.168.10.225"],"(8 − 1) × 32 = 224.","Devoir 2024-2025, exercice 4"],
+["192.168.10.224/27 : quelles sont la première et la dernière adresse d'hôte ?","192.168.10.225 et 192.168.10.254",["192.168.10.224 et 192.168.10.255","192.168.10.225 et 192.168.10.255","192.168.10.226 et 192.168.10.254"],"224 est le réseau, 255 la diffusion.","Devoir 2024-2025, exercice 4"]
+]}
+];
+
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)}
+
+const ALL = [];
+CHAPTERS.forEach(c=>{c.items=c.qs.map(a=>{const q={chap:c.title,q:a[0],ok:a[1],no:a[2],e:a[3],ref:a[4],hint:a[5]||"",fig:a[6]||""};q.id=c.id+"-"+hash(q.q+q.fig+q.ok);ALL.push(q);return q})});
+
+/* ---------- Progression (gardée dans ce navigateur) ---------- */
+const KEY="maitrise-reseaux-v1";
+let store={m:{},e:{},sound:true,best:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)store=Object.assign(store,s)}catch(_){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(_){}}
+
+/* ---------- Son ---------- */
+let ac=null;
+function beep(good){
+  if(!store.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    ac.resume();
+    const notes=good?[[660,0,.09],[990,.1,.12]]:[[170,0,.16],[130,.2,.25]];
+    for(const [f,at,d] of notes){
+      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+      o.type=good?"sine":"square";o.frequency.value=f;
+      g.gain.setValueAtTime(good?.12:.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+    }
+  }catch(_){}
+}
+
+/* ---------- Générateur de calculs ---------- */
+const ip2s = n => [24,16,8,0].map(s=>(n>>>s)&255).join(".");
+const maskOf = p => p===0?0:(0xffffffff<<(32-p))>>>0;
+const netOf = (ip,p) => (ip&maskOf(p))>>>0;
+const bcOf = (ip,p) => (netOf(ip,p)|(~maskOf(p)>>>0))>>>0;
+const bin8 = n => n.toString(2).padStart(8,"0");
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+function randomIp(p){
+  let a,b;
+  if(p<16){a=10;b=rnd(256)}
+  else if(p<24){a=pick([10,130,145,166,172]);b=a===172?16+rnd(16):rnd(256)}
+  else{a=pick([192,193,200,220]);b=a===192?168:rnd(256)}
+  return ((a<<24)|(b<<16)|(rnd(256)<<8)|(1+rnd(254)))>>>0;
+}
+function three(ok,candidates){
+  const out=[];
+  for(const c of shuffle(candidates)){if(c!==ok&&!out.includes(c))out.push(c);if(out.length===3)break}
+  return out;
+}
+function blockInfo(ip,p){
+  const i=Math.min(3,Math.floor(p/8)), size=1<<(8-(p-i*8)), v=(ip>>>(24-8*i))&255, start=Math.floor(v/size)*size;
+  return `Masque ${ip2s(maskOf(p))}. Dans l'octet n° ${i+1}, les blocs font ${size} ; ${v} tombe dans le bloc ${start} à ${start+size-1}.`;
+}
+function addrCase(){
+  const p=pick([10,11,12,13,14,18,19,20,21,22,26,27,28,29]);
+  let ip=randomIp(p);
+  const size=2**(32-p), n=netOf(ip,p), b=bcOf(ip,p);
+  if(ip===n)ip=n+1; if(ip===b)ip=b-1;
+  return {p,ip,n,b,size};
+}
+const TYPES = {
+  net(){const {p,ip,n,b,size}=addrCase();const ok=ip2s(n);
+    return {q:`Quelle est l'adresse réseau de ${ip2s(ip)}/${p} ?`,ok,
+      no:three(ok,[ip2s(netOf(ip,p-1)),ip2s(netOf(ip,p+1)),ip2s(netOf(ip,p+2)),ip2s(n+size),ip2s(n-size),ip2s(b),ip2s(netOf(ip,Math.floor(p/8)*8)),ip2s(n+1)]),
+      e:blockInfo(ip,p)+` Réseau : ${ok}.`,hint:`Faites un ET logique avec le masque ${ip2s(maskOf(p))}.`}},
+  bc(){const {p,ip,n,b,size}=addrCase();const ok=ip2s(b);
+    return {q:`Quelle est l'adresse de diffusion de ${ip2s(ip)}/${p} ?`,ok,
+      no:three(ok,[ip2s(bcOf(ip,p-1)),ip2s(bcOf(ip,p+1)),ip2s(bcOf(ip,p+2)),ip2s(b+size),ip2s(b-1),ip2s(n),ip2s(bcOf(ip,Math.floor(p/8)*8))]),
+      e:blockInfo(ip,p)+` Tous les bits d'hôte à 1 : ${ok}.`,hint:`Trouvez le réseau, puis mettez tous les bits d'hôte à 1 (masque ${ip2s(maskOf(p))}).`}},
+  hosts(){const {p,n,b,size}=addrCase();const r=(x,y)=>`${ip2s(x)} et ${ip2s(y)}`;const ok=r(n+1,b-1);
+    return {q:`Première et dernière adresse d'hôte du réseau ${ip2s(n)}/${p} ?`,ok,
+      no:three(ok,[r(n,b),r(n+1,b),r(n,b-1),r(n+2,b-1),r(n+1,b-2),r(n+1,b+size-1)]),
+      e:`Réseau ${ip2s(n)}, diffusion ${ip2s(b)}. Les hôtes sont entre les deux.`,hint:"L'adresse réseau et la diffusion ne sont pas attribuables."}},
+  count(){const p=16+rnd(15),h=32-p;const ok=fmt(2**h-2);
+    return {q:`Combien d'hôtes utilisables dans un réseau /${p} ?`,ok,
+      no:three(ok,[fmt(2**h),fmt(2**(h+1)-2),fmt(2**(h-1)-2),fmt(2**h-1),fmt(2**(h+1))]),
+      e:`32 − ${p} = ${h} bits d'hôte : 2^${h} − 2 = ${ok}.`,hint:"Comptez les bits d'hôte, puis retirez le réseau et la diffusion."}},
+  mask(){const p=9+rnd(22),m=x=>ip2s(maskOf(x));const ok=m(p);
+    if(Math.random()<.5) return {q:`Quel masque correspond à /${p} ?`,ok,no:three(ok,[m(p-1),m(p+1),m(p-2),m(p+2),m(p-8>0?p-8:p+3)]),
+      e:`${p} bits à 1 puis ${32-p} bits à 0 : ${ok}.`,hint:"Valeurs d'un octet de masque : 128, 192, 224, 240, 248, 252, 254, 255."};
+    const r="/"+p;return {q:`Le masque ${ok} correspond à quel préfixe ?`,ok:r,no:three(r,[p-2,p-1,p+1,p+2,p-8].filter(x=>x>0&&x<=32).map(x=>"/"+x)),
+      e:`En comptant les bits à 1 on obtient ${p}.`,hint:"Chaque octet à 255 vaut 8 bits."}},
+  cls(){const o=pick([1+rnd(126),128+rnd(64),192+rnd(32),224+rnd(16),240+rnd(15)]);
+    const ok=o<128?"Classe A":o<192?"Classe B":o<224?"Classe C":o<240?"Classe D":"Classe E";
+    const ip=`${o}.${rnd(256)}.${rnd(256)}.${1+rnd(254)}`;
+    return {q:`Quelle est la classe de ${ip} ?`,ok,no:three(ok,["Classe A","Classe B","Classe C","Classe D","Classe E"]),
+      e:`Premier octet ${o}. A : 1 à 126, B : 128 à 191, C : 192 à 223, D : 224 à 239, E : à partir de 240.`,hint:"Seul le premier octet compte."}},
+  bin(){const v=1+rnd(254);
+    const near=[v^1,v^2,v^4,v^8,v^16,v^32,v^64,v^128];
+    if(Math.random()<.5) return {q:`Écrivez ${v} en binaire sur 8 bits.`,ok:bin8(v),no:three(bin8(v),near.map(bin8)),
+      e:`${v} = ${[128,64,32,16,8,4,2,1].filter(w=>v&w).join(" + ")}.`,hint:"Poids des bits : 128 64 32 16 8 4 2 1."};
+    return {q:`Combien vaut ${bin8(v)} en décimal ?`,ok:String(v),no:three(String(v),near.map(String)),
+      e:`${[128,64,32,16,8,4,2,1].filter(w=>v&w).join(" + ")} = ${v}.`,hint:"Poids des bits : 128 64 32 16 8 4 2 1."}},
+  split(){const N=pick([2,3,4,5,6,7,8,10,12,14,16,25,30,32]),k=Math.ceil(Math.log2(N)),p=24+k,m=x=>`${ip2s(maskOf(x))} (/${x})`;const ok=m(p),net=`192.168.${rnd(256)}.0`;
+    return {q:`On veut au moins ${N} sous-réseaux dans ${net}/24, avec le plus d'hôtes possible. Quel masque ?`,ok,
+      no:three(ok,[m(p-1),m(p+1),m(p+2),m(p-2)].filter((_,i)=>[p-1,p+1,p+2,p-2][i]>=24&&[p-1,p+1,p+2,p-2][i]<=32)),
+      e:`2^${k} = ${2**k} ≥ ${N} : ${k} bit(s) emprunté(s), soit /${p}. Chaque sous-réseau a ${2**(32-p)-2} hôtes.`,hint:"Cherchez le plus petit n tel que 2^n soit au moins égal au nombre voulu."}},
+  time(){const rate=pick([2,4,8,10,16,20,40,80,100]),t=pick([4,5,10,20,30,40,50,60,80]),mo=rate*t/8,d=x=>String(x).replace(".",",")+" s",ok=d(t);
+    return {q:`Combien de temps pour télécharger ${d(mo).slice(0,-2)} Mo à ${rate} Mbit/s ?`,ok,
+      no:three(ok,[d(t/8),d(t*8),d(t*2),d(t/2),d(t+8)]),
+      e:`${d(mo).slice(0,-2)} Mo = ${rate*t} Mbit ; ${rate*t} ÷ ${rate} = ${t} s.`,hint:"1 octet = 8 bits. Temps = quantité ÷ débit."}}
+};
+function generate(type){
+  const t=type||pick(["net","net","bc","bc","hosts","count","mask","cls","bin","split","time"]);
+  let q;do{q=TYPES[t]()}while(q.no.length<3);
+  return Object.assign(q,{type:t,chap:"Calculs à l'infini",ref:"Exercice généré au hasard",fig:""});
+}
+
+/* ---------- Schémas de topologies ---------- */
+function figure(kind){
+  const pc=(x,y)=>`<rect x="${x-17}" y="${y-12}" width="34" height="24" rx="4"/>`;
+  const ln=(a,b)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+  let s="";
+  if(kind==="bus"){const x=[50,115,180,245,310];s=ln([15,100],[345,100])+x.map((v,i)=>{const y=i%2?155:45;return ln([v,100],[v,y])+pc(v,y)}).join("")}
+  if(kind==="star"){const p=[[180,25],[305,70],[275,172],[85,172],[55,70]];s=p.map(a=>ln([180,100],a)).join("")+p.map(a=>pc(...a)).join("")+`<rect class="hub" x="150" y="86" width="60" height="28" rx="4"/>`}
+  if(kind==="ring"){const p=[[180,25],[290,62],[290,138],[180,175],[70,138],[70,62]];s=p.map((a,i)=>ln(a,p[(i+1)%6])).join("")+p.map(a=>pc(...a)).join("")}
+  if(kind==="mesh"){const p=[[180,25],[310,85],[260,172],[100,172],[50,85]];for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)s+=ln(p[i],p[j]);s+=p.map(a=>pc(...a)).join("")}
+  if(kind==="tree"){const r=[180,28],m=[[95,100],[265,100]],l=[[50,172],[140,172],[220,172],[310,172]];s=m.map(a=>ln(r,a)).join("")+l.map((a,i)=>ln(m[i>>1],a)).join("")+[r,...m,...l].map(a=>pc(...a)).join("")}
+  return `<svg class="fig" viewBox="0 0 360 200" role="img" aria-label="Schéma d'une topologie réseau">${s}</svg>`;
+}
+
+/* ---------- Écrans ---------- */
+let S=null, screen="home", confirmReset=false;
+const app=$("app");
+
+function soundBtn(){return `<button class="btn small" data-act="sound" aria-pressed="${store.sound}">Son : ${store.sound?"activé":"coupé"}</button>`}
+
+function home(){
+  screen="home";S=null;
+  const done=ALL.filter(q=>store.m[q.id]).length, errs=ALL.filter(q=>store.e[q.id]).length;
+  app.innerHTML=`
+  <header class="stack" style="gap:6px">
+    <div class="row between"><h1>Maîtrise Réseaux</h1>${soundBtn()}</div>
+    <p class="muted">Concepts de base en réseaux. On ne passe à la suite qu'après avoir choisi la bonne réponse.</p>  </header>
+  <section class="rack" aria-label="Progression">
+    <div class="row between"><b>${done} / ${ALL.length} questions maîtrisées</b><span class="small">Maîtrisée = juste du premier coup</span></div>
+    <div class="leds dense">${ALL.map(q=>`<span class="led ${store.m[q.id]?"ok":store.e[q.id]?"warn":""}"></span>`).join("")}</div>
+  </section>
+  <div class="row">
+    <button class="btn primary" data-act="mix">Série mélangée de 20 questions</button>
+    <button class="btn" data-act="errors" ${errs?"":"disabled"}>Revoir mes erreurs (${errs})</button>
+  </div>
+  <h2>Chapitres du cours et devoirs</h2>
+  <div class="list">${CHAPTERS.map((c,i)=>{const n=c.items.filter(q=>store.m[q.id]).length;return `
+    <button class="chap" data-act="chap" data-i="${i}">
+      <b>${esc(c.title)}</b><span class="count">${n}/${c.items.length}</span>
+      <span class="muted small">${esc(c.note)}</span>
+      <span class="bar"><i style="width:${100*n/c.items.length}%"></i></span>
+    </button>`}).join("")}
+  </div>
+  <h2>Entraînement aux calculs</h2>
+  <div class="list"><button class="chap" data-act="infinite">
+    <b>Calculs à l'infini</b><span class="count">record ${store.best}</span>
+    <span class="muted small">Adresse réseau, diffusion, masques, sous-réseaux, binaire, débits : les nombres changent à chaque fois.</span>
+  </button></div>
+  <div class="row">${confirmReset
+    ?`<span>Effacer toute la progression ?</span><button class="btn small" data-act="reset-yes">Oui, effacer</button><button class="btn small" data-act="reset-no">Annuler</button>`
+    :`<button class="btn small" data-act="reset">Effacer ma progression</button>`}</div>`;
+}
+
+function start(title,items){
+  if(!items.length)return;
+  const list=shuffle(items);
+  S={title,items,list,queue:list.slice(),state:{},wrongCount:{},errors:0,infinite:false};
+  next();scrollTo(0,0);
+}
+function startInfinite(){
+  S={title:"Calculs à l'infini",infinite:true,streak:0,solved:0,errors:0,redo:null};
+  next();scrollTo(0,0);
+}
+function next(){
+  if(S.infinite){S.cur=generate(S.redo);S.redo=null}
+  else{if(!S.queue.length)return finish();S.cur=S.queue[0]}
+  S.tries=0;S.solved_=false;S.locked=false;S.chosen=null;
+  S.order=shuffle([S.cur.ok,...S.cur.no]);
+  screen="quiz";quiz();
+}
+
+function panel(){
+  if(S.infinite)return `<section class="rack"><div class="row between"><b>Sans faute : ${S.streak}</b><span class="small">${S.solved} résolues · ${S.errors} erreurs · record ${store.best}</span></div></section>`;
+  const ok=S.list.filter(q=>S.state[q.id]==="ok").length;
+  return `<section class="rack"><div class="row between"><b>${ok} / ${S.list.length} maîtrisées</b><span class="small">${S.errors} erreur${S.errors>1?"s":""}</span></div>
+    <div class="leds ${S.list.length>60?"dense":""}">${S.list.map(q=>`<span class="led ${S.state[q.id]||""} ${q===S.cur?"cur":""}"></span>`).join("")}</div>
+    <div class="row small"><span class="key"><span class="led ok"></span>réussie du premier coup</span><span class="key"><span class="led warn"></span>ratée, elle reviendra</span></div></section>`;
+}
+
+function quiz(){
+  const q=S.cur, solved=S.solved_;
+  let msg="";
+  if(solved){
+    const again=!S.infinite&&S.tries>0;
+    msg=`<div class="signal good"><span class="lamp">✓</span><div><strong>Bonne réponse${S.tries?` (essai n° ${S.tries+1})`:" du premier coup"}</strong><p>${esc(q.e)}</p>${again?'<p class="small muted">Cette question reviendra un peu plus tard, pour vérifier que vous la maîtrisez.</p>':""}</div></div>
+    <div class="row"><button class="btn primary" data-act="next" id="nextBtn">Question suivante</button></div>`;
+  }else if(S.tries){
+    msg=`<div class="signal bad"><span class="lamp">✕</span><div><strong>Mauvaise réponse</strong><p>${S.locked?"Regardez bien…":"Même question, réponses mélangées. Choisissez à nouveau."}</p></div></div>`;
+    if(S.tries>=2)msg+=`<p class="hint"><b>Indice :</b> ${esc(q.hint||"revoyez la source : "+q.ref+".")}</p>`;
+  }
+  app.innerHTML=`
+  <div class="row between"><button class="btn small" data-act="home">← Chapitres</button>${soundBtn()}</div>
+  <h2>${esc(S.title)}</h2>
+  ${panel()}
+  <article class="card ${solved?"right":S.locked?"wrong":""}">
+    <p class="muted small">${esc(q.ref)}${S.tries&&!solved?` · essai n° ${S.tries+1}`:""}</p>
+    <p class="qtext">${esc(q.q)}</p>
+    ${q.fig?figure(q.fig):""}
+    <div class="opts">${S.order.map((o,i)=>{
+      const cls=solved&&o===q.ok?"good":S.locked&&o===S.chosen?"bad":"";
+      const mono=/\d+\.\d+\.\d+|^[01]{8}|^\/\d+$/.test(o)?"mono":"";
+      return `<button class="opt ${cls}" data-act="ans" data-i="${i}" ${solved||S.locked?"disabled":""}><span class="l">${cls==="good"?"✓":cls==="bad"?"✕":"ABCD"[i]}</span><span class="t ${mono}">${esc(o)}</span></button>`}).join("")}</div>
+    <div class="stack" aria-live="assertive">${msg}</div>
+  </article>`;
+  if(solved){const b=$("nextBtn");b.focus({preventScroll:true});b.scrollIntoView({block:"nearest"})}
+}
+
+function answer(i){
+  if(screen!=="quiz"||S.locked||S.solved_||!S.order[i])return;
+  const q=S.cur;S.chosen=S.order[i];
+  if(S.chosen!==q.ok){
+    S.tries++;S.errors++;S.locked=true;
+    if(S.infinite){S.streak=0}
+    else{S.state[q.id]="warn";S.wrongCount[q.id]=(S.wrongCount[q.id]||0)+1;store.e[q.id]=1;delete store.m[q.id];save()}
+    beep(false);
+    const f=$("flash");f.classList.remove("on");void f.offsetWidth;f.classList.add("on");
+    quiz();
+    const session=S;
+    setTimeout(()=>{
+      if(S!==session||S.cur!==q)return;
+      const before=S.order.join("|");
+      do{S.order=shuffle(S.order)}while(S.order.join("|")===before);
+      S.locked=false;S.chosen=null;quiz();
+    },1200);
+  }else{
+    S.solved_=true;beep(true);
+    if(S.infinite){
+      S.solved++;
+      if(S.tries===0){S.streak++;if(S.streak>store.best){store.best=S.streak;save()}}
+      else S.redo=q.type;
+    }else{
+      S.queue.shift();
+      if(S.tries===0){S.state[q.id]="ok";store.m[q.id]=1;delete store.e[q.id];save()}
+      else S.queue.splice(Math.min(3,S.queue.length),0,q);
+    }
+    quiz();
+  }
+}
+
+function finish(){
+  screen="end";
+  const missed=S.list.filter(q=>S.wrongCount[q.id]).sort((a,b)=>S.wrongCount[b.id]-S.wrongCount[a.id]);
+  const title=S.title, items=S.items;
+  S={title,items};
+  const total=items.length, nErr=missed.length;
+  app.innerHTML=`
+  <header class="stack" style="gap:6px"><h1>Série terminée</h1><p class="muted">${esc(title)} : chacune des ${total} questions a fini par être réussie du premier coup.</p></header>
+  <section class="rack"><div class="leds">${items.map(()=>'<span class="led ok"></span>').join("")}</div><b>${total-nErr} sans aucune erreur · ${nErr} à retravailler</b></section>
+  <div class="row"><button class="btn primary" data-act="home">Retour aux chapitres</button><button class="btn" data-act="again">Refaire cette série</button></div>
+  ${nErr?`<h2>Vos points faibles</h2><div class="list">${missed.map(q=>`<div class="review"><b>${esc(q.q)}</b><span>${esc(q.ok)}</span><span class="muted small">${esc(q.e)} (${esc(q.ref)})</span></div>`).join("")}</div>`:""}`;
+  scrollTo(0,0);
+}
+
+app.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act;
+  if(a==="home"){confirmReset=false;home();scrollTo(0,0)}
+  if(a==="sound"){store.sound=!store.sound;save();b.textContent="Son : "+(store.sound?"activé":"coupé");b.setAttribute("aria-pressed",store.sound)}
+  if(a==="chap"){const c=CHAPTERS[+b.dataset.i],left=c.items.filter(q=>!store.m[q.id]);start(c.title,left.length?left:c.items)}
+  if(a==="mix"){const left=shuffle(ALL.filter(q=>!store.m[q.id])),done=shuffle(ALL.filter(q=>store.m[q.id]));start("Série mélangée",left.concat(done).slice(0,20))}
+  if(a==="errors")start("Mes erreurs",ALL.filter(q=>store.e[q.id]));
+  if(a==="infinite")startInfinite();
+  if(a==="again")start(S.title,S.items);
+  if(a==="ans")answer(+b.dataset.i);
+  if(a==="next"&&S.solved_){next();scrollTo(0,0)}
+  if(a==="reset"){confirmReset=true;home()}
+  if(a==="reset-no"){confirmReset=false;home()}
+  if(a==="reset-yes"){store={m:{},e:{},sound:store.sound,best:0};save();confirmReset=false;home()}
+});
+document.addEventListener("keydown",ev=>{
+  if(screen!=="quiz"||ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat)return;
+  const k=ev.key.toLowerCase();
+  const i="abcd".indexOf(k)>=0&&k.length===1?"abcd".indexOf(k):"1234".indexOf(k)>=0&&k.length===1?"1234".indexOf(k):-1;
+  if(i>=0)answer(i);
+});
+home();
+</script>
+
+</body>
+</html>
